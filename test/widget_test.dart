@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/main.dart';
@@ -11,9 +12,9 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'prewtyx_last_seen_v1': jsonEncode(<String, dynamic>{
-        'sourceId': 'default-cineby',
-        'sourceName': 'Cineby',
-        'url': 'https://www.cineby.app/watch/99',
+        'sourceId': 'default-movieboxhd',
+        'sourceName': 'MovieBoxHD',
+        'url': 'https://movieboxhd.net/watch/99',
         'label': 'S01E04 • 18:20',
         'updatedAt': '2026-12-19T12:00:00.000Z',
       }),
@@ -22,13 +23,14 @@ void main() {
     await tester.pumpWidget(const PrewtyxApp());
     await tester.pumpAndSettle();
 
-    // Top bar branding and attribution
+    // Top bar branding, SVG header logo, and attribution
+    expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('Prewtyx'), findsOneWidget);
     expect(find.text('Made by Raihan Kaif'), findsWidgets);
 
     // Last Seen / Saved Progress card on Home
     expect(find.text('Last Seen'), findsOneWidget);
-    expect(find.text('Cineby • S01E04 • 18:20'), findsOneWidget);
+    expect(find.text('MovieBoxHD • S01E04 • 18:20'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
 
     // 3-item bottom navigation
@@ -38,8 +40,8 @@ void main() {
 
     // Unified grid shows default sources without URL subtitles or badges
     expect(find.text('Movie Sources'), findsOneWidget);
-    expect(find.text('Cineby'), findsOneWidget);
-    expect(find.text('https://www.cineby.app'), findsNothing);
+    expect(find.text('MovieBoxHD'), findsOneWidget);
+    expect(find.text('https://movieboxhd.net/'), findsNothing);
     expect(find.text('Default'), findsNothing);
     expect(find.text('Custom'), findsNothing);
 
@@ -47,16 +49,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.search));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'HiAnime');
+    await tester.enterText(find.byType(TextField), 'Viki');
     await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byType(GridView),
-        matching: find.text('HiAnime'),
+        matching: find.text('Viki'),
       ),
       findsOneWidget,
     );
-    expect(find.text('Cineby'), findsNothing);
+    expect(find.text('MovieBoxHD'), findsNothing);
 
     // Switch to Add tab and verify custom Logo URL override indicator
     await tester.tap(find.text('Add'));

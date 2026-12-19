@@ -67,6 +67,7 @@ flutter:
 
   assets:
     - assets/App-icon.png
+    - assets/logo_transparent.svg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

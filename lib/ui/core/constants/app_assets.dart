@@ -7,4 +7,5 @@
 /// - `android/app/src/main/res/drawable-v21/launch_background.xml`
 class AppAssets {
   static const String appIcon = 'assets/App-icon.png';
+  static const String headerLogoSvg = 'assets/logo_transparent.svg';
 }

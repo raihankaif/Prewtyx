@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prewtyx/data/repositories/source_repository.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
 import 'package:prewtyx/data/services/favicon_service.dart';
+import 'package:prewtyx/data/services/local_storage_service.dart';
 import 'package:prewtyx/data/services/source_backup_service.dart';
 import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('DomainGuardService', () {
@@ -152,6 +155,28 @@ void main() {
       );
       final restored = LastSeenBookmark.fromJson(bookmark.toJson());
       expect(restored, equals(bookmark));
+    });
+  });
+
+  group('SourceRepository', () {
+    test('preloads all 9 link.txt sources in exact serial order', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final repo = SourceRepository(LocalStorageService());
+      final sources = await repo.getSources();
+      expect(
+        sources.map((s) => s.url).toList(),
+        equals(const <String>[
+          'https://movieboxhd.net/',
+          'https://movielinkbd.tv/',
+          'https://new18.hdhub4u.cl/',
+          'https://www.shemaroome.com/',
+          'https://flixhub.net/',
+          'https://moviehaat.net/',
+          'http://moviemazic.xyz/',
+          'https://www.ftpbd.net/',
+          'https://www.viki.com/',
+        ]),
+      );
     });
   });
 }

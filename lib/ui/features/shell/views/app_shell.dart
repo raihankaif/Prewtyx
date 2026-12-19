@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
@@ -242,23 +243,16 @@ class _AppShellState extends State<AppShell> {
       titleSpacing: 16,
       toolbarHeight: 68,
       title: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              AppAssets.appIcon,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.shield_outlined,
-                color: colorScheme.onPrimaryContainer,
-                size: 20,
-              ),
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: SvgPicture.asset(
+              AppAssets.headerLogoSvg,
+              width: 38,
+              height: 38,
+              fit: BoxFit.contain,
             ),
           ),
           const SizedBox(width: 10),

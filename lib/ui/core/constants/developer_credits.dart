@@ -6,7 +6,7 @@ class DeveloperCredits {
   static const String appVersion = 'v1.0.0';
   static const String attribution = 'Made by Raihan Kaif';
   static const String githubUrl = 'https://github.com/raihankaif';
-  static const String instagramUrl = 'https://instagram.com/raihankaif';
+  static const String instagramUrl = 'https://instagram.com/raihan_kaif';
 
   static Future<void> openGitHub() => _launchCreditUrl(githubUrl);
 
