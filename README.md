@@ -15,7 +15,7 @@ It lets you open saved streaming sources inside a locked-down in-app browser wit
 ## 2. Download Button
 
 <!-- Swap ./release/app-release.apk with your GitHub Release asset URL before publishing -->
-[![Download Prewtyx APK](https://img.shields.io/badge/Download-Prewtyx%20v1.7.1%20APK-6750A4?style=for-the-badge&logo=android&logoColor=white)](./docsrelease/Prewtyx_v1.7.1.apk)
+[![Download Prewtyx APK](https://img.shields.io/badge/Download-Prewtyx%20v1.7.1%20APK-6750A4?style=for-the-badge&logo=android&logoColor=white)](./docs/release/Prewtyx_v1.7.1.apk)
 
 ---
 
