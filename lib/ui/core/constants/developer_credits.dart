@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Developer attribution constants and safe external credit link launcher.
 class DeveloperCredits {
   static const String appTitle = 'Prewtyx';
-  static const String appVersion = 'v1.0.0';
+  static const String appVersion = 'v1.7.1';
   static const String attribution = 'Developed by Raihan Kaif';
   static const String githubUrl = 'https://github.com/raihankaif';
   static const String instagramUrl = 'https://instagram.com/raihan_kaif';
