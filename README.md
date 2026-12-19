@@ -15,17 +15,15 @@ It lets you open saved streaming sources inside a locked-down in-app browser wit
 ## 2. Download Button
 
 <!-- Swap ./release/app-release.apk with your GitHub Release asset URL before publishing -->
-[![Download Prewtyx APK](https://img.shields.io/badge/Download-Prewtyx%20v1.7.1%20APK-6750A4?style=for-the-badge&logo=android&logoColor=white)](./release/app-release.apk)
-
-> Direct APK path: [`./release/app-release.apk`](./release/app-release.apk)
+[![Download Prewtyx APK](https://img.shields.io/badge/Download-Prewtyx%20v1.7.1%20APK-6750A4?style=for-the-badge&logo=android&logoColor=white)](./release/Prewtyx_v1.7.1.apk)
 
 ---
 
 ## 3. Screenshots
 
-| Home | Last Seen | Settings | Fullscreen Player |
+| Home | Custom URL Add | Last Seen | Settings |
 | :---: | :---: | :---: | :---: |
-| *Screenshot coming soon* | *Screenshot coming soon* | *Screenshot coming soon* | *Screenshot coming soon* |
+| ![Home](./docs/screenshot/home.jpg) | ![Custom URL Add](./docs/screenshot/add.jpg) | ![Last Seen](./docs/screenshot/Last-see.jpg) | ![Settings](./docs/screenshot/settings.jpg) |
 
 ---
 
@@ -75,4 +73,3 @@ flutter build apk --release
 Prewtyx is free and open-source with no ads or in-app donation prompts. If you would like to support development or reach out regarding the project, contact **Raihan Kaif** on Instagram:
 
 - **Instagram:** [@raihan_kaif](https://instagram.com/raihan_kaif)
-- **Payment / Sponsorship Link:** `[Add payment or sponsorship URL here if applicable]`
