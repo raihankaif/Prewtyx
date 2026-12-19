@@ -16,6 +16,7 @@ class AppTheme {
     AppAccentOption('Amber', Color(0xFFD97706)),
     AppAccentOption('Violet', Color(0xFF7C3AED)),
     AppAccentOption('Ocean', Color(0xFF0284C7)),
+    AppAccentOption('Soft Pink', Color(0xFFF48FB1)),
   ];
 
   static String accentNameFor(int colorValue) {

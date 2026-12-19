@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/domain/models/app_settings.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
 import 'package:prewtyx/ui/core/constants/developer_credits.dart';
+import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/core/theme/app_theme.dart';
 import 'package:prewtyx/ui/core/widgets/brand_icons.dart';
 import 'package:prewtyx/ui/features/settings/view_models/settings_view_model.dart';
@@ -22,6 +23,8 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return ListenableBuilder(
       listenable: Listenable.merge([viewModel, viewModel.adShieldService]),
       builder: (context, _) {
@@ -34,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            const _SectionHeader(title: 'APPEARANCE & LANGUAGE'),
+            _SectionHeader(title: l10n.appearanceAndLanguage),
             const SizedBox(height: 8),
             _SettingsContainer(
               child: SwitchListTile(
@@ -43,13 +46,13 @@ class SettingsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 title: Text(
-                  'Dark Theme',
+                  l10n.darkTheme,
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
-                  'Material 3 dark-first cinema palette',
+                  l10n.darkThemeDesc,
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -73,14 +76,14 @@ class SettingsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Accent Color',
+                            l10n.accentColor,
                             style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Customize highlight tint',
+                            l10n.accentColorDesc,
                             style: textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -88,7 +91,7 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        accentName,
+                        l10n.accentName(accentName),
                         style: textTheme.labelMedium?.copyWith(
                           color: colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -103,8 +106,13 @@ class SettingsScreen extends StatelessWidget {
                     children: AppTheme.accentOptions.map((option) {
                       final selected =
                           option.color.toARGB32() == settings.accentColorValue;
+                      final checkColor =
+                          ThemeData.estimateBrightnessForColor(option.color) ==
+                                  Brightness.light
+                              ? Colors.black87
+                              : Colors.white;
                       return Semantics(
-                        label: option.name,
+                        label: l10n.accentName(option.name),
                         selected: selected,
                         button: true,
                         child: InkWell(
@@ -124,10 +132,10 @@ class SettingsScreen extends StatelessWidget {
                               ),
                             ),
                             child: selected
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check,
                                     size: 18,
-                                    color: Colors.white,
+                                    color: checkColor,
                                   )
                                 : null,
                           ),
@@ -149,14 +157,14 @@ class SettingsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Language',
+                          l10n.languageTitle,
                           style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Choose app display language',
+                          l10n.languageDesc,
                           style: textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -204,7 +212,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const _SectionHeader(title: 'WEBVIEW & DOMAIN GUARD'),
+            _SectionHeader(title: l10n.webViewAndDomainGuard),
             const SizedBox(height: 8),
             _SettingsContainer(
               child: SwitchListTile(
@@ -213,13 +221,13 @@ class SettingsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 title: Text(
-                  'Show Navbar in WebView',
+                  l10n.showNavbarInWebView,
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
-                  'Home always keeps the 3-item bar',
+                  l10n.showNavbarInWebViewDesc,
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -236,13 +244,13 @@ class SettingsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 title: Text(
-                  'Cross-Domain Prompt',
+                  l10n.crossDomainPrompt,
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
-                  'ON: Ask Allow/Block • OFF: Strict Lock',
+                  l10n.crossDomainPromptDesc,
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -259,13 +267,13 @@ class SettingsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 title: Text(
-                  'Ad-Shield',
+                  l10n.adShield,
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
-                  'Built-in domain & CSS ad blocking',
+                  l10n.adShieldDesc,
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -289,7 +297,7 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Recent Blocked Hosts',
+                          l10n.recentBlockedHosts,
                           style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -302,7 +310,7 @@ class SettingsScreen extends StatelessWidget {
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                           ),
-                          child: const Text('Clear'),
+                          child: Text(l10n.clear),
                         ),
                       Text(
                         '${blockedHosts.length}',
@@ -316,7 +324,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   if (blockedHosts.isEmpty)
                     Text(
-                      'No blocked hosts recorded in this session.',
+                      l10n.noBlockedHosts,
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -354,7 +362,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const _SectionHeader(title: 'BACKUP & RESTORE'),
+            _SectionHeader(title: l10n.backupAndRestore),
             const SizedBox(height: 8),
             _SettingsContainer(
               padding: const EdgeInsets.all(16),
@@ -362,14 +370,14 @@ class SettingsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Import / Export Sources',
+                    l10n.importExportSources,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Save or restore your movie source list locally without cloud sync.',
+                    l10n.importExportDesc,
                     style: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -385,7 +393,7 @@ class SettingsScreen extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
                           icon: const Icon(Icons.upload, size: 18),
-                          label: const Text('Import Sources'),
+                          label: Text(l10n.importSources),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -397,7 +405,7 @@ class SettingsScreen extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
                           icon: const Icon(Icons.download, size: 18),
-                          label: const Text('Export Sources'),
+                          label: Text(l10n.exportSources),
                         ),
                       ),
                     ],
@@ -484,12 +492,13 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _handleExport(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     try {
       final exported = await viewModel.exportSources(currentSources);
       if (!context.mounted) return;
       if (exported) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sources exported successfully.')),
+          SnackBar(content: Text(l10n.sourcesExported)),
         );
       }
     } catch (_) {
@@ -498,14 +507,15 @@ class SettingsScreen extends StatelessWidget {
       await Clipboard.setData(ClipboardData(text: jsonText));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Backup copied to clipboard.'),
+        SnackBar(
+          content: Text(l10n.backupCopied),
         ),
       );
     }
   }
 
   Future<void> _handleImport(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     try {
       final imported = await viewModel.importSourcesFromFile();
       if (imported == null || !context.mounted) return;
@@ -513,14 +523,14 @@ class SettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Imported ${imported.length} sources.'),
+          content: Text(l10n.importedCount(imported.length)),
         ),
       );
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to import backup file.'),
+        SnackBar(
+          content: Text(l10n.importFailed),
         ),
       );
     }

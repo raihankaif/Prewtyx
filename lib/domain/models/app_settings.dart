@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Supported language options listed in Settings (UI copy remains English-only).
+/// Supported language options listed in Settings.
 enum AppLanguage {
-  english('English'),
-  bangla('Bangla'),
-  japanese('Japanese');
+  english('English', Locale('en')),
+  bangla('Bangla', Locale('bn')),
+  japanese('Japanese', Locale('ja'));
 
-  const AppLanguage(this.label);
+  const AppLanguage(this.label, this.locale);
 
   final String label;
+  final Locale locale;
 
   static AppLanguage fromName(String? value) {
     for (final lang in AppLanguage.values) {

@@ -1,19 +1,25 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:prewtyx/data/services/favicon_service.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
+import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/core/widgets/source_logo.dart';
 
-/// Add or Edit Source form with uniform 48x48 logo preview row.
+/// Add or Edit Source form with automatic favicon fetching and optional Logo URL override.
 class SourceEditorScreen extends StatefulWidget {
   const SourceEditorScreen({
     super.key,
     this.initialSource,
     required this.onSave,
     this.onCancel,
+    this.faviconService,
   });
 
   final MovieSource? initialSource;
   final Future<void> Function(MovieSource source) onSave;
   final VoidCallback? onCancel;
+  final FaviconService? faviconService;
 
   @override
   State<SourceEditorScreen> createState() => _SourceEditorScreenState();
@@ -21,9 +27,13 @@ class SourceEditorScreen extends StatefulWidget {
 
 class _SourceEditorScreenState extends State<SourceEditorScreen> {
   final _formKey = GlobalKey<FormState>();
+  late final FaviconService _faviconService;
   late final TextEditingController _nameController;
   late final TextEditingController _urlController;
   late final TextEditingController _logoUrlController;
+  Timer? _faviconDebounce;
+  String? _autoFaviconUrl;
+  bool _isFetchingFavicon = false;
   bool _isSaving = false;
 
   bool get _isEditing => widget.initialSource != null;
@@ -31,6 +41,7 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
   @override
   void initState() {
     super.initState();
+    _faviconService = widget.faviconService ?? FaviconService();
     _nameController = TextEditingController(
       text: widget.initialSource?.name ?? '',
     );
@@ -46,27 +57,84 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
   void didUpdateWidget(covariant SourceEditorScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialSource?.id != widget.initialSource?.id) {
+      _faviconDebounce?.cancel();
       _nameController.text = widget.initialSource?.name ?? '';
       _urlController.text = widget.initialSource?.url ?? '';
       _logoUrlController.text = widget.initialSource?.logoUrl ?? '';
+      _autoFaviconUrl = null;
+      _isFetchingFavicon = false;
     }
   }
 
   @override
   void dispose() {
+    _faviconDebounce?.cancel();
     _nameController.dispose();
     _urlController.dispose();
     _logoUrlController.dispose();
     super.dispose();
   }
 
-  String _normalizeUrl(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return trimmed;
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      return 'https://$trimmed';
+  void _onUrlChanged(String rawValue) {
+    _faviconDebounce?.cancel();
+
+    final trimmed = rawValue.trim();
+    if (trimmed.isEmpty) {
+      if (_autoFaviconUrl != null || _isFetchingFavicon) {
+        setState(() {
+          _autoFaviconUrl = null;
+          _isFetchingFavicon = false;
+        });
+      }
+      return;
     }
-    return trimmed;
+
+    final normalized = _faviconService.normalizeSiteUrl(trimmed);
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || !uri.host.contains('.')) {
+      return;
+    }
+
+    _faviconDebounce = Timer(const Duration(milliseconds: 450), () {
+      _resolveFavicon(normalized);
+    });
+  }
+
+  Future<void> _resolveFavicon(String siteUrl) async {
+    if (!mounted) return;
+    setState(() => _isFetchingFavicon = true);
+
+    final fetched = await _faviconService.fetchFaviconUrl(siteUrl);
+    if (!mounted) return;
+
+    // Ignore stale response if user changed the URL while fetching.
+    final currentNormalized =
+        _faviconService.normalizeSiteUrl(_urlController.text);
+    if (currentNormalized != siteUrl) {
+      return;
+    }
+
+    setState(() {
+      _autoFaviconUrl = fetched;
+      _isFetchingFavicon = false;
+    });
+  }
+
+  String _effectiveLogoUrl() {
+    final customLogo = _logoUrlController.text.trim();
+    if (customLogo.isNotEmpty) {
+      return customLogo;
+    }
+    if (_autoFaviconUrl != null && _autoFaviconUrl!.isNotEmpty) {
+      return _autoFaviconUrl!;
+    }
+    final normalizedSite =
+        _faviconService.normalizeSiteUrl(_urlController.text);
+    final uri = Uri.tryParse(normalizedSite);
+    if (uri != null) {
+      return _faviconService.buildDefaultFaviconUrl(uri) ?? '';
+    }
+    return '';
   }
 
   Future<void> _submit() async {
@@ -74,19 +142,31 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
     setState(() => _isSaving = true);
 
     try {
+      final normalizedUrl =
+          _faviconService.normalizeSiteUrl(_urlController.text);
+      var resolvedLogo = _logoUrlController.text.trim();
+      if (resolvedLogo.isEmpty) {
+        resolvedLogo = _autoFaviconUrl ??
+            (await _faviconService.fetchFaviconUrl(normalizedUrl)) ??
+            '';
+      }
+
       final source = MovieSource(
         id: widget.initialSource?.id ??
             'src-${DateTime.now().microsecondsSinceEpoch}',
         name: _nameController.text.trim(),
-        url: _normalizeUrl(_urlController.text),
-        logoUrl: _logoUrlController.text.trim(),
+        url: normalizedUrl,
+        logoUrl: resolvedLogo,
       );
       await widget.onSave(source);
       if (!_isEditing && mounted) {
         _nameController.clear();
         _urlController.clear();
         _logoUrlController.clear();
-        setState(() {});
+        setState(() {
+          _autoFaviconUrl = null;
+          _isFetchingFavicon = false;
+        });
       }
     } finally {
       if (mounted) {
@@ -99,6 +179,7 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
@@ -108,14 +189,14 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _isEditing ? 'Edit Movie Source' : 'Add Movie Source',
+              _isEditing ? l10n.editMovieSource : l10n.addMovieSource,
               style: textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Save a movie site URL to your source list',
+              l10n.saveMovieSiteSubtitle,
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -137,7 +218,7 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
                     ]),
                     builder: (context, _) {
                       return SourceLogo(
-                        logoUrl: _logoUrlController.text,
+                        logoUrl: _effectiveLogoUrl(),
                         name: _nameController.text,
                         size: 48,
                       );
@@ -145,23 +226,39 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Fixed 48x48 Logo Crop',
-                          style: textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Auto-cropped square in Home list',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                    child: ListenableBuilder(
+                      listenable: _logoUrlController,
+                      builder: (context, _) {
+                        final hasCustomLogo =
+                            _logoUrlController.text.trim().isNotEmpty;
+                        final statusText = hasCustomLogo
+                            ? l10n.usingCustomLogoUrl
+                            : _isFetchingFavicon
+                                ? l10n.fetchingFavicon
+                                : _autoFaviconUrl != null
+                                    ? l10n.faviconAutoFetched
+                                    : l10n.autoCroppedSquare;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.fixedLogoCrop,
+                              style: textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              statusText,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: (!hasCustomLogo && _isFetchingFavicon)
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -169,7 +266,7 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Source Name',
+              l10n.sourceNameLabel,
               style: textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -178,19 +275,19 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
             TextFormField(
               controller: _nameController,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                hintText: 'e.g. CineVault',
+              decoration: InputDecoration(
+                hintText: l10n.sourceNameHint,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Enter a source name';
+                  return l10n.sourceNameRequired;
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
             Text(
-              'Movie Site URL',
+              l10n.movieSiteUrlLabel,
               style: textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -200,38 +297,54 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
               controller: _urlController,
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
+              onChanged: _onUrlChanged,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.link),
                 hintText: 'https://movies.example',
               ),
               validator: (value) {
-                final normalized = _normalizeUrl(value ?? '');
+                final normalized =
+                    _faviconService.normalizeSiteUrl(value ?? '');
                 final uri = Uri.tryParse(normalized);
                 if (normalized.isEmpty ||
                     uri == null ||
                     uri.host.isEmpty ||
                     (uri.scheme != 'http' && uri.scheme != 'https')) {
-                  return 'Enter a valid HTTP or HTTPS URL';
+                  return l10n.invalidUrlError;
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
             Text(
-              'Logo URL',
+              l10n.logoUrlOptionalLabel,
               style: textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 6),
-            TextFormField(
-              controller: _logoUrlController,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.image_outlined),
-                hintText: 'https://movies.example/logo.png',
-              ),
+            ListenableBuilder(
+              listenable: _logoUrlController,
+              builder: (context, _) {
+                return TextFormField(
+                  controller: _logoUrlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.image_outlined),
+                    hintText: l10n.logoUrlHint,
+                    suffixIcon: _logoUrlController.text.trim().isNotEmpty
+                        ? IconButton(
+                            tooltip: l10n.clearLogoUrlTooltip,
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _logoUrlController.clear();
+                            },
+                          )
+                        : null,
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 24),
             Row(
@@ -244,7 +357,7 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: const StadiumBorder(),
                       ),
-                      child: const Text('Cancel'),
+                      child: Text(l10n.cancel),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -256,7 +369,9 @@ class _SourceEditorScreenState extends State<SourceEditorScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: const StadiumBorder(),
                     ),
-                    child: Text(_isEditing ? 'Save Changes' : 'Save Source'),
+                    child: Text(
+                      _isEditing ? l10n.saveChanges : l10n.saveSource,
+                    ),
                   ),
                 ),
               ],

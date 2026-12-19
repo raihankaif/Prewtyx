@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
+import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/core/widgets/source_logo.dart';
 import 'package:prewtyx/ui/features/home/view_models/home_view_model.dart';
 
@@ -12,11 +14,13 @@ class HomeScreen extends StatefulWidget {
     required this.viewModel,
     required this.onOpenSource,
     required this.onEditSource,
+    this.onResumeLastSeen,
   });
 
   final HomeViewModel viewModel;
   final ValueChanged<MovieSource> onOpenSource;
   final ValueChanged<MovieSource> onEditSource;
+  final ValueChanged<LastSeenBookmark>? onResumeLastSeen;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -35,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return ListenableBuilder(
       listenable: widget.viewModel,
@@ -82,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             autofocus: true,
                             onChanged: widget.viewModel.setSearchQuery,
                             decoration: InputDecoration(
-                              hintText: 'Filter saved sources...',
+                              hintText: l10n.filterSavedSourcesHint,
                               prefixIcon: const Icon(Icons.search),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -108,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               suffixIcon: IconButton(
-                                tooltip: 'Clear search',
+                                tooltip: l10n.clearSearchTooltip,
                                 icon: const Icon(Icons.close),
                                 onPressed: () {
                                   _searchController.clear();
@@ -121,10 +126,21 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       : const SizedBox.shrink(),
                 ),
+                if (widget.viewModel.lastSeen != null &&
+                    !widget.viewModel.isSearchExpanded)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: _LastSeenCard(
+                      bookmark: widget.viewModel.lastSeen!,
+                      onResume: () => widget.onResumeLastSeen
+                          ?.call(widget.viewModel.lastSeen!),
+                      onClear: widget.viewModel.clearLastSeen,
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                   child: Text(
-                    'Movie Sources',
+                    l10n.movieSources,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -166,19 +182,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _confirmDelete(BuildContext context, MovieSource source) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete source'),
-        content: Text('Remove "${source.name}" from your saved sources?'),
+        title: Text(l10n.deleteSourceTitle),
+        content: Text(l10n.deleteSourceMessage(source.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -207,6 +224,7 @@ class _SourceGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -248,7 +266,7 @@ class _SourceGridCard extends StatelessWidget {
                       height: 32,
                       child: PopupMenuButton<_CardAction>(
                         padding: EdgeInsets.zero,
-                        tooltip: 'Source options',
+                        tooltip: l10n.sourceOptionsTooltip,
                         icon: Icon(
                           Icons.more_vert,
                           size: 20,
@@ -263,13 +281,13 @@ class _SourceGridCard extends StatelessWidget {
                           }
                         },
                         itemBuilder: (context) => [
-                          const PopupMenuItem<_CardAction>(
+                          PopupMenuItem<_CardAction>(
                             value: _CardAction.edit,
                             child: Row(
                               children: [
-                                Icon(Icons.edit_outlined, size: 18),
-                                SizedBox(width: 10),
-                                Text('Edit'),
+                                const Icon(Icons.edit_outlined, size: 18),
+                                const SizedBox(width: 10),
+                                Text(l10n.edit),
                               ],
                             ),
                           ),
@@ -284,7 +302,7 @@ class _SourceGridCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
-                                  'Delete',
+                                  l10n.delete,
                                   style: TextStyle(color: colorScheme.tertiary),
                                 ),
                               ],
@@ -312,6 +330,104 @@ class _SourceGridCard extends StatelessWidget {
   }
 }
 
+class _LastSeenCard extends StatelessWidget {
+  const _LastSeenCard({
+    required this.bookmark,
+    required this.onResume,
+    required this.onClear,
+  });
+
+  final LastSeenBookmark bookmark;
+  final VoidCallback onResume;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colorScheme.primary.withValues(alpha: 0.45),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onResume,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.bookmark_added_outlined,
+                  color: colorScheme.onPrimaryContainer,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.lastSeen,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      bookmark.label.isNotEmpty
+                          ? '${bookmark.sourceName} • ${bookmark.label}'
+                          : bookmark.sourceName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                onPressed: onResume,
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(l10n.resume),
+              ),
+              IconButton(
+                tooltip: l10n.clearProgressTooltip,
+                icon: Icon(
+                  Icons.close,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onPressed: onClear,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptySourcesState extends StatelessWidget {
   const _EmptySourcesState({required this.isSearching});
 
@@ -321,6 +437,7 @@ class _EmptySourcesState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Center(
       child: Padding(
@@ -335,14 +452,12 @@ class _EmptySourcesState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              isSearching ? 'No matching sources' : 'No saved sources',
+              isSearching ? l10n.noMatchingSources : l10n.noSavedSources,
               style: textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              isSearching
-                  ? 'Try a different search term.'
-                  : 'Use the Add tab to add a movie source.',
+              isSearching ? l10n.tryDifferentSearch : l10n.useAddTabHint,
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

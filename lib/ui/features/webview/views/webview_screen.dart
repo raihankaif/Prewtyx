@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
 import 'package:prewtyx/domain/models/app_settings.dart';
+import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
+import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 
 /// Locked-down Movie WebView screen with Domain Guard, Ad-Shield, and
 /// step-by-step history back navigation.
@@ -13,16 +15,20 @@ class WebViewScreen extends StatefulWidget {
   const WebViewScreen({
     super.key,
     required this.source,
+    this.initialUrl,
     required this.settings,
     required this.adShieldService,
     required this.domainGuardService,
+    this.onSaveLastSeen,
     required this.onSelectTab,
   });
 
   final MovieSource source;
+  final String? initialUrl;
   final AppSettings settings;
   final AdShieldService adShieldService;
   final DomainGuardService domainGuardService;
+  final Future<void> Function(LastSeenBookmark bookmark)? onSaveLastSeen;
   final ValueChanged<int> onSelectTab;
 
   @override
@@ -49,6 +55,61 @@ class _WebViewScreenState extends State<WebViewScreen> {
     if (oldWidget.settings.showNavbarInWebView !=
         widget.settings.showNavbarInWebView) {
       _showBottomNavbar = widget.settings.showNavbarInWebView;
+    }
+  }
+
+  Future<void> _promptSaveLastSeen() async {
+    final l10n = AppLocalizations.of(context);
+    final currentWebUri = await _controller?.getUrl();
+    final currentUrl = currentWebUri?.toString() ??
+        widget.initialUrl ??
+        widget.source.url;
+    if (!mounted) return;
+
+    final labelController = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.saveProgressTitle),
+        content: TextField(
+          controller: labelController,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: l10n.progressLabelField,
+            hintText: l10n.progressLabelHint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    final label = labelController.text.trim();
+    labelController.dispose();
+
+    if (saved == true && widget.onSaveLastSeen != null) {
+      await widget.onSaveLastSeen!(
+        LastSeenBookmark(
+          sourceId: widget.source.id,
+          sourceName: widget.source.name,
+          url: currentUrl,
+          label: label,
+          updatedAt: DateTime.now(),
+        ),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.progressSaved)),
+        );
+      }
     }
   }
 
@@ -138,6 +199,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return PopScope(
       canPop: false,
@@ -152,7 +214,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             : AppBar(
                 backgroundColor: colorScheme.surfaceContainerLow,
                 leading: IconButton(
-                  tooltip: 'Back',
+                  tooltip: l10n.backTooltip,
                   icon: const Icon(Icons.arrow_back),
                   onPressed: _handleBackNavigation,
                 ),
@@ -162,12 +224,18 @@ class _WebViewScreenState extends State<WebViewScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 actions: [
+                  if (widget.onSaveLastSeen != null)
+                    IconButton(
+                      tooltip: l10n.saveProgressTooltip,
+                      icon: const Icon(Icons.bookmark_add_outlined),
+                      onPressed: _promptSaveLastSeen,
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: IconButton.filledTonal(
                       tooltip: _showBottomNavbar
-                          ? 'Hide navigation bar'
-                          : 'Show navigation bar',
+                          ? l10n.hideNavbarTooltip
+                          : l10n.showNavbarTooltip,
                       icon: Icon(
                         _showBottomNavbar
                             ? Icons.web_asset
@@ -182,12 +250,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Reload',
+                    tooltip: l10n.reloadTooltip,
                     icon: const Icon(Icons.refresh),
                     onPressed: () => _controller?.reload(),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: l10n.closeTooltip,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -212,7 +280,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           bottom: !_isFullscreen,
           child: InAppWebView(
             initialUrlRequest: URLRequest(
-              url: WebUri(widget.source.url),
+              url: WebUri(widget.initialUrl ?? widget.source.url),
             ),
             initialSettings: InAppWebViewSettings(
               javaScriptEnabled: true,
@@ -272,8 +340,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
             onDownloadStartRequest: (controller, request) {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Downloads are disabled.'),
+                SnackBar(
+                  content: Text(l10n.downloadsDisabled),
                 ),
               );
             },
@@ -321,25 +389,26 @@ class _WebViewScreenState extends State<WebViewScreen> {
                 ),
                 child: NavigationBar(
                   selectedIndex: 0,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                   onDestinationSelected: (index) {
                     Navigator.of(context).pop();
                     widget.onSelectTab(index);
                   },
-                  destinations: const [
+                  destinations: [
                     NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home),
-                      label: 'Home',
+                      icon: const Icon(Icons.home_outlined, size: 22),
+                      selectedIcon: const Icon(Icons.home, size: 22),
+                      label: l10n.navHome,
                     ),
                     NavigationDestination(
-                      icon: Icon(Icons.add_circle_outline),
-                      selectedIcon: Icon(Icons.add_circle),
-                      label: '+ Add',
+                      icon: const Icon(Icons.add_circle_outline, size: 22),
+                      selectedIcon: const Icon(Icons.add_circle, size: 22),
+                      label: l10n.navAdd,
                     ),
                     NavigationDestination(
-                      icon: Icon(Icons.settings_outlined),
-                      selectedIcon: Icon(Icons.settings),
-                      label: 'Settings',
+                      icon: const Icon(Icons.settings_outlined, size: 22),
+                      selectedIcon: const Icon(Icons.settings, size: 22),
+                      label: l10n.navSettings,
                     ),
                   ],
                 ),
@@ -363,6 +432,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return AlertDialog(
       contentPadding: const EdgeInsets.all(24),
@@ -392,14 +462,14 @@ class _CrossDomainGuardDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Allow temporary redirect?',
+                      l10n.allowTemporaryRedirect,
                       style: textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'External host request',
+                      l10n.externalHostRequest,
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -423,7 +493,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Saved Source',
+                      l10n.savedSource,
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -446,7 +516,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Target Host',
+                      l10n.targetHost,
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.tertiary,
                       ),
@@ -470,7 +540,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Allowing opens this host inside Prewtyx only. Your saved source remains unchanged and Chrome will not open.',
+            l10n.crossDomainBody,
             style: textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -485,7 +555,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('Block'),
+                  child: Text(l10n.block),
                 ),
               ),
               const SizedBox(width: 10),
@@ -496,7 +566,7 @@ class _CrossDomainGuardDialog extends StatelessWidget {
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('Allow Once'),
+                  child: Text(l10n.allowOnce),
                 ),
               ),
             ],

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
+import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
+import 'package:prewtyx/ui/core/constants/app_assets.dart';
 import 'package:prewtyx/ui/core/constants/developer_credits.dart';
+import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/features/home/view_models/home_view_model.dart';
 import 'package:prewtyx/ui/features/home/views/home_screen.dart';
 import 'package:prewtyx/ui/features/settings/view_models/settings_view_model.dart';
@@ -11,7 +14,7 @@ import 'package:prewtyx/ui/features/source_editor/views/source_editor_screen.dar
 import 'package:prewtyx/ui/features/webview/views/webview_screen.dart';
 
 /// Root application shell with startup Material 3 loading state, top bar
-/// attribution, and 3-item bottom navigation (Home, + Add, Settings).
+/// attribution, and 3-item bottom navigation (Home, Add, Settings).
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -33,16 +36,18 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  void _openSourceInWebView(MovieSource source) {
+  void _openSourceInWebView(MovieSource source, {String? initialUrl}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ListenableBuilder(
           listenable: widget.settingsViewModel,
           builder: (context, _) => WebViewScreen(
             source: source,
+            initialUrl: initialUrl,
             settings: widget.settingsViewModel.settings,
             adShieldService: widget.adShieldService,
             domainGuardService: widget.domainGuardService,
+            onSaveLastSeen: widget.homeViewModel.saveLastSeen,
             onSelectTab: (index) {
               if (mounted) {
                 setState(() => _currentIndex = index);
@@ -54,12 +59,28 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _resumeLastSeen(LastSeenBookmark bookmark) {
+    final matching = widget.homeViewModel.allSources.where(
+      (s) => s.id == bookmark.sourceId,
+    );
+    final source = matching.isNotEmpty
+        ? matching.first
+        : MovieSource(
+            id: bookmark.sourceId,
+            name: bookmark.sourceName,
+            url: bookmark.url,
+            logoUrl: '',
+          );
+    _openSourceInWebView(source, initialUrl: bookmark.url);
+  }
+
   Future<void> _openEditSource(MovieSource source) async {
+    final l10n = AppLocalizations.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => Scaffold(
           appBar: AppBar(
-            title: const Text('Edit Source'),
+            title: Text(l10n.editSourceTitle),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
               child: Divider(
@@ -85,6 +106,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return ListenableBuilder(
       listenable: Listenable.merge([
         widget.homeViewModel,
@@ -103,7 +126,7 @@ class _AppShellState extends State<AppShell> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(20),
                     child: Image.asset(
-                      'assets/App-icon.png',
+                      AppAssets.appIcon,
                       width: 72,
                       height: 72,
                       errorBuilder: (_, _, _) => const Icon(
@@ -124,7 +147,7 @@ class _AppShellState extends State<AppShell> {
         final textTheme = Theme.of(context).textTheme;
 
         return Scaffold(
-          appBar: _buildAppBar(colorScheme, textTheme),
+          appBar: _buildAppBar(colorScheme, textTheme, l10n),
           body: IndexedStack(
             index: _currentIndex,
             children: [
@@ -132,15 +155,17 @@ class _AppShellState extends State<AppShell> {
                 viewModel: widget.homeViewModel,
                 onOpenSource: _openSourceInWebView,
                 onEditSource: _openEditSource,
+                onResumeLastSeen: _resumeLastSeen,
               ),
               SourceEditorScreen(
                 onSave: (source) async {
                   final messenger = ScaffoldMessenger.of(context);
+                  final addedText = l10n.addedSourceMessage(source.name);
                   await widget.homeViewModel.addSource(source);
                   if (!mounted) return;
                   setState(() => _currentIndex = 0);
                   messenger.showSnackBar(
-                    SnackBar(content: Text('Added "${source.name}".')),
+                    SnackBar(content: Text(addedText)),
                   );
                 },
               ),
@@ -161,24 +186,25 @@ class _AppShellState extends State<AppShell> {
             ),
             child: NavigationBar(
               selectedIndex: _currentIndex,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (index) {
                 setState(() => _currentIndex = index);
               },
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
+                  icon: const Icon(Icons.home_outlined, size: 22),
+                  selectedIcon: const Icon(Icons.home, size: 22),
+                  label: l10n.navHome,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.add_circle_outline),
-                  selectedIcon: Icon(Icons.add_circle),
-                  label: '+ Add',
+                  icon: const Icon(Icons.add_circle_outline, size: 22),
+                  selectedIcon: const Icon(Icons.add_circle, size: 22),
+                  label: l10n.navAdd,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: 'Settings',
+                  icon: const Icon(Icons.settings_outlined, size: 22),
+                  selectedIcon: const Icon(Icons.settings, size: 22),
+                  label: l10n.navSettings,
                 ),
               ],
             ),
@@ -191,12 +217,13 @@ class _AppShellState extends State<AppShell> {
   PreferredSizeWidget _buildAppBar(
     ColorScheme colorScheme,
     TextTheme textTheme,
+    AppLocalizations l10n,
   ) {
     if (_currentIndex == 2) {
       return AppBar(
         titleSpacing: 16,
         title: Text(
-          'Settings',
+          l10n.settingsTitle,
           style: textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -225,7 +252,7 @@ class _AppShellState extends State<AppShell> {
             ),
             clipBehavior: Clip.antiAlias,
             child: Image.asset(
-              'assets/App-icon.png',
+              AppAssets.appIcon,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Icon(
                 Icons.shield_outlined,
@@ -272,8 +299,8 @@ class _AppShellState extends State<AppShell> {
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
               tooltip: widget.homeViewModel.isSearchExpanded
-                  ? 'Close search'
-                  : 'Search sources',
+                  ? l10n.closeSearchTooltip
+                  : l10n.searchSourcesTooltip,
               icon: Icon(
                 widget.homeViewModel.isSearchExpanded
                     ? Icons.close

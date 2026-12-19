@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
+import 'package:prewtyx/data/services/favicon_service.dart';
 import 'package:prewtyx/data/services/source_backup_service.dart';
+import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
 
 void main() {
@@ -110,6 +112,46 @@ void main() {
       final encoded = backup.encodeSources(sources);
       final decoded = backup.decodeSources(encoded);
       expect(decoded, equals(sources));
+    });
+  });
+
+  group('FaviconService', () {
+    final service = FaviconService();
+
+    test('extracts standard icon link from HTML and resolves relative path', () {
+      const html = '''
+        <html>
+          <head>
+            <link rel="icon" type="image/png" href="/assets/site-icon.png">
+          </head>
+        </html>
+      ''';
+      final icon = service.extractIconUrlFromHtml(
+        html,
+        Uri.parse('https://movies.example.com/watch/1'),
+      );
+      expect(icon, 'https://movies.example.com/assets/site-icon.png');
+    });
+
+    test('builds default /favicon.ico URL', () {
+      final icon = service.buildDefaultFaviconUrl(
+        Uri.parse('https://movies.example.com/home'),
+      );
+      expect(icon, 'https://movies.example.com/favicon.ico');
+    });
+  });
+
+  group('LastSeenBookmark', () {
+    test('serializes and deserializes cleanly', () {
+      final bookmark = LastSeenBookmark(
+        sourceId: 'default-cineby',
+        sourceName: 'Cineby',
+        url: 'https://www.cineby.app/movie/42',
+        label: 'S01E04 • 18:20',
+        updatedAt: DateTime.utc(2026, 12, 19, 12, 0),
+      );
+      final restored = LastSeenBookmark.fromJson(bookmark.toJson());
+      expect(restored, equals(bookmark));
     });
   });
 }
