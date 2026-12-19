@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
@@ -47,6 +48,31 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void initState() {
     super.initState();
     _showBottomNavbar = widget.settings.showNavbarInWebView;
+  }
+
+  @override
+  void dispose() {
+    if (_isFullscreen) {
+      _restoreNormalOrientation();
+    }
+    super.dispose();
+  }
+
+  Future<void> _enterLandscapeFullscreen() async {
+    await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  Future<void> _restoreNormalOrientation() async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
   }
 
   @override
@@ -324,13 +350,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
                 );
               }
             },
-            onEnterFullscreen: (controller) {
+            onEnterFullscreen: (controller) async {
+              await _enterLandscapeFullscreen();
               if (!mounted) return;
               setState(() {
                 _isFullscreen = true;
               });
             },
-            onExitFullscreen: (controller) {
+            onExitFullscreen: (controller) async {
+              await _restoreNormalOrientation();
               if (!mounted) return;
               setState(() {
                 _isFullscreen = false;
