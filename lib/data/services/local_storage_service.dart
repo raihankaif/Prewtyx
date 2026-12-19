@@ -8,6 +8,7 @@ class LocalStorageService {
   static const String _sourcesInitializedKey = 'prewtyx_sources_init_v1';
   static const String _settingsKey = 'prewtyx_settings_v1';
   static const String _lastSeenKey = 'prewtyx_last_seen_v1';
+  static const String _lastSeenListKey = 'prewtyx_last_seen_list_v1';
 
   Future<bool> hasInitializedSources() async {
     final prefs = await SharedPreferences.getInstance();
@@ -54,25 +55,31 @@ class LocalStorageService {
     await prefs.setString(_settingsKey, jsonEncode(settings));
   }
 
-  Future<Map<String, dynamic>?> loadLastSeen() async {
+  Future<List<Map<String, dynamic>>> loadLastSeenList() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_lastSeenKey);
-    if (raw == null || raw.isEmpty) {
-      return null;
+    final rawList = prefs.getString(_lastSeenListKey);
+    if (rawList != null && rawList.isNotEmpty) {
+      final decoded = jsonDecode(rawList);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      }
     }
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map) {
-      return null;
+    // Migrate legacy single-entry storage if present.
+    final legacyRaw = prefs.getString(_lastSeenKey);
+    if (legacyRaw != null && legacyRaw.isNotEmpty) {
+      final decoded = jsonDecode(legacyRaw);
+      if (decoded is Map) {
+        return <Map<String, dynamic>>[Map<String, dynamic>.from(decoded)];
+      }
     }
-    return Map<String, dynamic>.from(decoded);
+    return const <Map<String, dynamic>>[];
   }
 
-  Future<void> saveLastSeen(Map<String, dynamic>? bookmark) async {
+  Future<void> saveLastSeenList(List<Map<String, dynamic>> bookmarks) async {
     final prefs = await SharedPreferences.getInstance();
-    if (bookmark == null) {
-      await prefs.remove(_lastSeenKey);
-      return;
-    }
-    await prefs.setString(_lastSeenKey, jsonEncode(bookmark));
+    await prefs.setString(_lastSeenListKey, jsonEncode(bookmarks));
   }
 }

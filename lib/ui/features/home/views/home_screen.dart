@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
 import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/core/widgets/source_logo.dart';
@@ -14,13 +13,11 @@ class HomeScreen extends StatefulWidget {
     required this.viewModel,
     required this.onOpenSource,
     required this.onEditSource,
-    this.onResumeLastSeen,
   });
 
   final HomeViewModel viewModel;
   final ValueChanged<MovieSource> onOpenSource;
   final ValueChanged<MovieSource> onEditSource;
-  final ValueChanged<LastSeenBookmark>? onResumeLastSeen;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -126,17 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       : const SizedBox.shrink(),
                 ),
-                if (widget.viewModel.lastSeen != null &&
-                    !widget.viewModel.isSearchExpanded)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: _LastSeenCard(
-                      bookmark: widget.viewModel.lastSeen!,
-                      onResume: () => widget.onResumeLastSeen
-                          ?.call(widget.viewModel.lastSeen!),
-                      onClear: widget.viewModel.clearLastSeen,
-                    ),
-                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                   child: Text(
@@ -323,104 +309,6 @@ class _SourceGridCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LastSeenCard extends StatelessWidget {
-  const _LastSeenCard({
-    required this.bookmark,
-    required this.onResume,
-    required this.onClear,
-  });
-
-  final LastSeenBookmark bookmark;
-  final VoidCallback onResume;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final l10n = AppLocalizations.of(context);
-
-    return Material(
-      color: colorScheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.primary.withValues(alpha: 0.45),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onResume,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.bookmark_added_outlined,
-                  color: colorScheme.onPrimaryContainer,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.lastSeen,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      bookmark.label.isNotEmpty
-                          ? '${bookmark.sourceName} • ${bookmark.label}'
-                          : bookmark.sourceName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.tonal(
-                onPressed: onResume,
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(l10n.resume),
-              ),
-              IconButton(
-                tooltip: l10n.clearProgressTooltip,
-                icon: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                onPressed: onClear,
-              ),
-            ],
           ),
         ),
       ),

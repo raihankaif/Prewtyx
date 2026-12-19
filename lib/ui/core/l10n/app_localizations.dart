@@ -28,8 +28,10 @@ class AppLocalizations {
   }
 
   // Navigation & Top Bar
+  String get headerTagline => _get('headerTagline');
   String get navHome => _get('navHome');
   String get navAdd => _get('navAdd');
+  String get navLastSeen => _get('navLastSeen');
   String get navSettings => _get('navSettings');
   String get searchSourcesTooltip => _get('searchSourcesTooltip');
   String get closeSearchTooltip => _get('closeSearchTooltip');
@@ -53,6 +55,9 @@ class AppLocalizations {
   String get savedProgress => _get('savedProgress');
   String get resume => _get('resume');
   String get clearProgressTooltip => _get('clearProgressTooltip');
+  String get noSavedProgress => _get('noSavedProgress');
+  String get noSavedProgressHint => _get('noSavedProgressHint');
+  String get clearAll => _get('clearAll');
 
   // Add / Edit Source Screen
   String get addMovieSource => _get('addMovieSource');
@@ -138,8 +143,10 @@ class AppLocalizations {
   static const Map<String, Map<String, String>> _strings =
       <String, Map<String, String>>{
     'en': <String, String>{
+      'headerTagline': 'Enjoy your movie',
       'navHome': 'Home',
       'navAdd': 'Add',
+      'navLastSeen': 'Last Seen',
       'navSettings': 'Settings',
       'searchSourcesTooltip': 'Search sources',
       'closeSearchTooltip': 'Close search',
@@ -159,7 +166,10 @@ class AppLocalizations {
       'lastSeen': 'Last Seen',
       'savedProgress': 'Saved Progress',
       'resume': 'Resume',
-      'clearProgressTooltip': 'Clear saved progress',
+      'clearProgressTooltip': 'Remove saved item',
+      'noSavedProgress': 'No saved progress yet',
+      'noSavedProgressHint': 'Use the bookmark icon in WebView to save where you left off.',
+      'clearAll': 'Clear All',
       'addMovieSource': 'Add Movie Source',
       'editMovieSource': 'Edit Movie Source',
       'editSourceTitle': 'Edit Source',
@@ -238,8 +248,10 @@ class AppLocalizations {
       'allowOnce': 'Allow Once',
     },
     'bn': <String, String>{
+      'headerTagline': 'আপনার মুভি উপভোগ করুন',
       'navHome': 'হোম',
       'navAdd': 'যুক্ত করুন',
+      'navLastSeen': 'সর্বশেষ',
       'navSettings': 'সেটিংস',
       'searchSourcesTooltip': 'সোর্স খুঁজুন',
       'closeSearchTooltip': 'সার্চ বন্ধ করুন',
@@ -259,7 +271,10 @@ class AppLocalizations {
       'lastSeen': 'সর্বশেষ দেখা',
       'savedProgress': 'সংরক্ষিত অগ্রগতি',
       'resume': 'চালিয়ে যান',
-      'clearProgressTooltip': 'সংরক্ষিত অগ্রগতি মুছুন',
+      'clearProgressTooltip': 'সংরক্ষিত আইটেম সরান',
+      'noSavedProgress': 'এখনো কোনো অগ্রগতি সংরক্ষিত নেই',
+      'noSavedProgressHint': 'কোথায় থেমেছিলেন তা সংরক্ষণ করতে ওয়েবভিউতে বুকমার্ক আইকন ব্যবহার করুন।',
+      'clearAll': 'সব মুছুন',
       'addMovieSource': 'মুভি সোর্স যোগ করুন',
       'editMovieSource': 'মুভি সোর্স সম্পাদনা করুন',
       'editSourceTitle': 'সোর্স সম্পাদনা',
@@ -338,8 +353,10 @@ class AppLocalizations {
       'allowOnce': 'একবার অনুমতি দিন',
     },
     'ja': <String, String>{
+      'headerTagline': '映画を楽しもう',
       'navHome': 'ホーム',
       'navAdd': '追加',
+      'navLastSeen': '履歴',
       'navSettings': '設定',
       'searchSourcesTooltip': 'ソースを検索',
       'closeSearchTooltip': '検索を閉じる',
@@ -359,7 +376,10 @@ class AppLocalizations {
       'lastSeen': '前回の続き',
       'savedProgress': '保存した進行状況',
       'resume': '再開',
-      'clearProgressTooltip': '保存した進行状況をクリア',
+      'clearProgressTooltip': '保存した項目を削除',
+      'noSavedProgress': '保存された進行状況はありません',
+      'noSavedProgressHint': 'WebView のブックマークアイコンから視聴位置を保存できます。',
+      'clearAll': 'すべて削除',
       'addMovieSource': '映画ソースを追加',
       'editMovieSource': '映画ソースを編集',
       'editSourceTitle': 'ソースを編集',

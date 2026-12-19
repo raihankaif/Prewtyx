@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prewtyx/data/repositories/last_seen_repository.dart';
 import 'package:prewtyx/data/repositories/source_repository.dart';
 import 'package:prewtyx/data/services/ad_shield_service.dart';
 import 'package:prewtyx/data/services/domain_guard_service.dart';
@@ -177,6 +178,45 @@ void main() {
           'https://www.viki.com/',
         ]),
       );
+    });
+  });
+
+  group('LastSeenRepository', () {
+    test('persists multiple items without overwriting and deduplicates by URL', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final repo = LastSeenRepository(LocalStorageService());
+
+      await repo.saveBookmark(
+        LastSeenBookmark(
+          sourceId: 'default-movieboxhd',
+          sourceName: 'MovieBoxHD',
+          url: 'https://movieboxhd.net/watch/1',
+          label: 'S01E01',
+          updatedAt: DateTime.utc(2026, 12, 19, 10, 0),
+        ),
+      );
+      await repo.saveBookmark(
+        LastSeenBookmark(
+          sourceId: 'default-viki',
+          sourceName: 'Viki',
+          url: 'https://www.viki.com/watch/2',
+          label: 'E05 • 12:10',
+          updatedAt: DateTime.utc(2026, 12, 19, 11, 0),
+        ),
+      );
+      final updated = await repo.saveBookmark(
+        LastSeenBookmark(
+          sourceId: 'default-movieboxhd',
+          sourceName: 'MovieBoxHD',
+          url: 'https://movieboxhd.net/watch/1/',
+          label: 'S01E01 • 24:00',
+          updatedAt: DateTime.utc(2026, 12, 19, 12, 0),
+        ),
+      );
+
+      expect(updated.length, 2);
+      expect(updated.first.label, 'S01E01 • 24:00');
+      expect(updated.last.sourceName, 'Viki');
     });
   });
 }

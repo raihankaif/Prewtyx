@@ -406,6 +406,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
                       label: l10n.navAdd,
                     ),
                     NavigationDestination(
+                      icon: const Icon(Icons.bookmark_border_rounded, size: 22),
+                      selectedIcon: const Icon(Icons.bookmark_rounded, size: 22),
+                      label: l10n.navLastSeen,
+                    ),
+                    NavigationDestination(
                       icon: const Icon(Icons.settings_outlined, size: 22),
                       selectedIcon: const Icon(Icons.settings, size: 22),
                       label: l10n.navSettings,

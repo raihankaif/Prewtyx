@@ -9,6 +9,7 @@ import 'package:prewtyx/ui/core/constants/developer_credits.dart';
 import 'package:prewtyx/ui/core/l10n/app_localizations.dart';
 import 'package:prewtyx/ui/features/home/view_models/home_view_model.dart';
 import 'package:prewtyx/ui/features/home/views/home_screen.dart';
+import 'package:prewtyx/ui/features/last_seen/views/last_seen_screen.dart';
 import 'package:prewtyx/ui/features/settings/view_models/settings_view_model.dart';
 import 'package:prewtyx/ui/features/settings/views/settings_screen.dart';
 import 'package:prewtyx/ui/features/source_editor/views/source_editor_screen.dart';
@@ -120,6 +121,7 @@ class _AppShellState extends State<AppShell> {
 
         if (isInitializing) {
           return Scaffold(
+            backgroundColor: Colors.white,
             body: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -133,6 +135,7 @@ class _AppShellState extends State<AppShell> {
                       errorBuilder: (_, _, _) => const Icon(
                         Icons.movie_outlined,
                         size: 64,
+                        color: Color(0xFF31323B),
                       ),
                     ),
                   ),
@@ -156,7 +159,6 @@ class _AppShellState extends State<AppShell> {
                 viewModel: widget.homeViewModel,
                 onOpenSource: _openSourceInWebView,
                 onEditSource: _openEditSource,
-                onResumeLastSeen: _resumeLastSeen,
               ),
               SourceEditorScreen(
                 onSave: (source) async {
@@ -169,6 +171,10 @@ class _AppShellState extends State<AppShell> {
                     SnackBar(content: Text(addedText)),
                   );
                 },
+              ),
+              LastSeenScreen(
+                viewModel: widget.homeViewModel,
+                onResumeBookmark: _resumeLastSeen,
               ),
               SettingsScreen(
                 viewModel: widget.settingsViewModel,
@@ -203,6 +209,11 @@ class _AppShellState extends State<AppShell> {
                   label: l10n.navAdd,
                 ),
                 NavigationDestination(
+                  icon: const Icon(Icons.bookmark_border_rounded, size: 22),
+                  selectedIcon: const Icon(Icons.bookmark_rounded, size: 22),
+                  label: l10n.navLastSeen,
+                ),
+                NavigationDestination(
                   icon: const Icon(Icons.settings_outlined, size: 22),
                   selectedIcon: const Icon(Icons.settings, size: 22),
                   label: l10n.navSettings,
@@ -220,11 +231,30 @@ class _AppShellState extends State<AppShell> {
     TextTheme textTheme,
     AppLocalizations l10n,
   ) {
-    if (_currentIndex == 2) {
+    if (_currentIndex == 3) {
       return AppBar(
         titleSpacing: 16,
         title: Text(
           l10n.settingsTitle,
+          style: textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+      );
+    }
+
+    if (_currentIndex == 2) {
+      return AppBar(
+        titleSpacing: 16,
+        title: Text(
+          l10n.lastSeen,
           style: textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -268,18 +298,12 @@ class _AppShellState extends State<AppShell> {
                     height: 1.15,
                   ),
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: DeveloperCredits.openInstagram,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      DeveloperCredits.attribution,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.headerTagline,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

@@ -4,7 +4,7 @@ import 'package:prewtyx/data/repositories/source_repository.dart';
 import 'package:prewtyx/domain/models/last_seen_bookmark.dart';
 import 'package:prewtyx/domain/models/movie_source.dart';
 
-/// Manages unified movie sources, Last Seen bookmark, and collapsible search state.
+/// Manages unified movie sources, Last Seen bookmarks, and collapsible search state.
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel(this._sourceRepository, [this._lastSeenRepository]);
 
@@ -12,7 +12,7 @@ class HomeViewModel extends ChangeNotifier {
   final LastSeenRepository? _lastSeenRepository;
 
   List<MovieSource> _sources = <MovieSource>[];
-  LastSeenBookmark? _lastSeen;
+  List<LastSeenBookmark> _savedBookmarks = <LastSeenBookmark>[];
   String _searchQuery = '';
   bool _isSearchExpanded = false;
   bool _isLoading = true;
@@ -20,7 +20,8 @@ class HomeViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isSearchExpanded => _isSearchExpanded;
   String get searchQuery => _searchQuery;
-  LastSeenBookmark? get lastSeen => _lastSeen;
+  List<LastSeenBookmark> get savedBookmarks =>
+      List<LastSeenBookmark>.unmodifiable(_savedBookmarks);
 
   List<MovieSource> get allSources => List<MovieSource>.unmodifiable(_sources);
 
@@ -40,7 +41,7 @@ class HomeViewModel extends ChangeNotifier {
     try {
       _sources = await _sourceRepository.getSources();
       if (_lastSeenRepository != null) {
-        _lastSeen = await _lastSeenRepository.getLastSeen();
+        _savedBookmarks = await _lastSeenRepository.getSavedBookmarks();
       }
     } finally {
       _isLoading = false;
@@ -49,15 +50,32 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   Future<void> saveLastSeen(LastSeenBookmark bookmark) async {
-    _lastSeen = bookmark;
+    if (_lastSeenRepository != null) {
+      _savedBookmarks = await _lastSeenRepository.saveBookmark(bookmark);
+    } else {
+      _savedBookmarks = <LastSeenBookmark>[
+        bookmark,
+        ..._savedBookmarks.where((b) => b.url != bookmark.url),
+      ];
+    }
     notifyListeners();
-    await _lastSeenRepository?.saveLastSeen(bookmark);
+  }
+
+  Future<void> deleteLastSeen(LastSeenBookmark bookmark) async {
+    if (_lastSeenRepository != null) {
+      _savedBookmarks = await _lastSeenRepository.deleteBookmark(bookmark);
+    } else {
+      _savedBookmarks = _savedBookmarks
+          .where((b) => !(b.sourceId == bookmark.sourceId && b.url == bookmark.url))
+          .toList();
+    }
+    notifyListeners();
   }
 
   Future<void> clearLastSeen() async {
-    _lastSeen = null;
+    _savedBookmarks = <LastSeenBookmark>[];
     notifyListeners();
-    await _lastSeenRepository?.clearLastSeen();
+    await _lastSeenRepository?.clearAll();
   }
 
   void toggleSearch() {
