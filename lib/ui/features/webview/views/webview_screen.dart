@@ -311,6 +311,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
             initialSettings: InAppWebViewSettings(
               javaScriptEnabled: true,
               domStorageEnabled: true,
+              databaseEnabled: true,
+              cacheEnabled: true,
+              cacheMode: CacheMode.LOAD_DEFAULT,
+              useHybridComposition: true,
               mediaPlaybackRequiresUserGesture: false,
               allowsInlineMediaPlayback: true,
               supportMultipleWindows: true,

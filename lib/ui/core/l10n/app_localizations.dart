@@ -113,6 +113,7 @@ class AppLocalizations {
   String importedCount(int count) =>
       _get('importedCount').replaceAll('{count}', '$count');
   String get importFailed => _get('importFailed');
+  String get developedBy => _get('developedBy');
 
   String accentName(String englishName) {
     final key = 'accent_$englishName';
@@ -219,6 +220,7 @@ class AppLocalizations {
       'backupCopied': 'Backup copied to clipboard.',
       'importedCount': 'Imported {count} sources.',
       'importFailed': 'Unable to import backup file.',
+      'developedBy': 'Developed by Raihan Kaif',
       'accent_Indigo': 'Indigo',
       'accent_Crimson': 'Crimson',
       'accent_Emerald': 'Emerald',
@@ -324,6 +326,7 @@ class AppLocalizations {
       'backupCopied': 'ব্যাকআপ ক্লিপবোর্ডে কপি করা হয়েছে।',
       'importedCount': '{count}টি সোর্স ইম্পোর্ট করা হয়েছে।',
       'importFailed': 'ব্যাকআপ ফাইল ইম্পোর্ট করা যায়নি।',
+      'developedBy': 'ডেভেলপ করেছেন Raihan Kaif',
       'accent_Indigo': 'ইন্ডিগো',
       'accent_Crimson': 'ক্রিমসন',
       'accent_Emerald': 'এমেরাল্ড',
@@ -428,6 +431,7 @@ class AppLocalizations {
       'backupCopied': 'バックアップをクリップボードにコピーしました。',
       'importedCount': '{count} 件のソースをインポートしました。',
       'importFailed': 'バックアップファイルをインポートできませんでした。',
+      'developedBy': '開発: Raihan Kaif',
       'accent_Indigo': 'インディゴ',
       'accent_Crimson': 'クリムゾン',
       'accent_Emerald': 'エメラルド',

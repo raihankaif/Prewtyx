@@ -116,7 +116,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('GitHub'), 200);
     expect(find.text('Import Sources'), findsOneWidget);
     expect(find.text('Export Sources'), findsOneWidget);
-    expect(find.text('Made by Raihan Kaif'), findsOneWidget);
+    expect(find.text('Developed by Raihan Kaif'), findsOneWidget);
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('Instagram'), findsOneWidget);
     expect(find.textContaining('Donate'), findsNothing);
@@ -129,14 +129,18 @@ void main() {
     expect(find.text('履歴'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('ダークテーマ'), -200);
     expect(find.text('ダークテーマ'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('開発: Raihan Kaif'), 200);
+    expect(find.text('開発: Raihan Kaif'), findsOneWidget);
 
     // Switch language to Bangla and verify live UI localization
-    await tester.scrollUntilVisible(find.text('Bangla'), 200);
+    await tester.scrollUntilVisible(find.text('Bangla'), -200);
     await tester.tap(find.text('Bangla'));
     await tester.pumpAndSettle();
     expect(find.text('হোম'), findsOneWidget);
     expect(find.text('সর্বশেষ'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('ডার্ক থিম'), -200);
     expect(find.text('ডার্ক থিম'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('ডেভেলপ করেছেন Raihan Kaif'), 200);
+    expect(find.text('ডেভেলপ করেছেন Raihan Kaif'), findsOneWidget);
   });
 }
